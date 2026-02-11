@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GitHub User Finder</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+                'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+                sans-serif;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState } = React;
+
+        // Icon Components (simplified versions)
+        const SearchIcon = () => (
+            <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                <circle cx="11" cy="11" r="8"/>
+                <path d="m21 21-4.35-4.35"/>
+            </svg>
+        );
+
+        const MapPinIcon = () => (
+            <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                <circle cx="12" cy="10" r="3"/>
+            </svg>
+        );
+
+        const LinkIcon = () => (
+            <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+            </svg>
+        );
+
+        const BookOpenIcon = () => (
+            <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+            </svg>
+        );
+
+        const UsersIcon = () => (
+            <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                <circle cx="9" cy="7" r="4"/>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+        );
+
+        const StarIcon = () => (
+            <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+            </svg>
+        );
+
+        const GitForkIcon = () => (
+            <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                <circle cx="12" cy="18" r="3"/>
+                <circle cx="6" cy="6" r="3"/>
+                <circle cx="18" cy="6" r="3"/>
+                <path d="M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9"/>
+                <path d="M12 12v3"/>
+            </svg>
+        );
+
+        function GitHubUserFinder() {
+            const [username, setUsername] = useState('');
+            const [userData, setUserData] = useState(null);
+            const [repos, setRepos] = useState([]);
+            const [loading, setLoading] = useState(false);
+            const [error, setError] = useState('');
+
+            const searchUser = async () => {
+                if (!username.trim()) return;
+                
+                setLoading(true);
+                setError('');
+                
+                try {
+                    // Fetch user data
+                    const userResponse = await fetch(`https://api.github.com/users/${username}`);
+                    if (!userResponse.ok) {
+                        throw new Error('User not found');
+                    }
+                    const user = await userResponse.json();
+                    setUserData(user);
+                    
+                    // Fetch user's repos
+                    const reposResponse = await fetch(`https://api.github.com/users/${username}/repos?sort=updated&per_page=6`);
+                    const reposData = await reposResponse.json();
+                    setRepos(reposData);
+                    
+                } catch (err) {
+                    setError(err.message);
+                    setUserData(null);
+                    setRepos([]);
+                } finally {
+                    setLoading(false);
+                }
+            };
+
+            const handleKeyPress = (e) => {
+                if (e.key === 'Enter') {
+                    searchUser();
+                }
+            };
+
+            return (
+                <div className="min-h-screen bg-gradient-to-br from-gray-900 via-purple-900 to-gray-900 p-8">
+                    <div className="max-w-4xl mx-auto">
+                        {/* Header */}
+                        <div className="text-center mb-12">
+                            <h1 className="text-5xl font-bold text-white mb-4">
+                                GitHub User Finder
+                            </h1>
+                            <p className="text-gray-300 text-lg">
+                                Discover GitHub profiles and explore their repositories
+                            </p>
+                        </div>
+
+                        {/* Search Bar */}
+                        <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-6 mb-8 shadow-2xl">
+                            <div className="flex gap-3">
+                                <div className="flex-1 relative">
+                                    <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">
+                                        <SearchIcon />
+                                    </div>
+                                    <input
+                                        type="text"
+                                        placeholder="Enter GitHub username..."
+                                        value={username}
+                                        onChange={(e) => setUsername(e.target.value)}
+                                        onKeyPress={handleKeyPress}
+                                        className="w-full pl-12 pr-4 py-3 bg-white/20 border border-white/30 rounded-xl text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                                    />
+                                </div>
+                                <button
+                                    onClick={searchUser}
+                                    disabled={loading}
+                                    className="px-8 py-3 bg-purple-600 hover:bg-purple-700 disabled:bg-gray-600 text-white font-semibold rounded-xl transition-colors"
+                                >
+                                    {loading ? 'Searching...' : 'Search'}
+                                </button>
+                            </div>
+                            
+                            {error && (
+                                <div className="mt-4 p-3 bg-red-500/20 border border-red-500/50 rounded-lg text-red-200">
+                                    {error}
+                                </div>
+                            )}
+                        </div>
+
+                        {/* User Profile */}
+                        {userData && (
+                            <div className="space-y-6">
+                                {/* Profile Card */}
+                                <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-8 shadow-2xl">
+                                    <div className="flex flex-col md:flex-row gap-6">
+                                        <img
+                                            src={userData.avatar_url}
+                                            alt={userData.name}
+                                            className="w-32 h-32 rounded-full border-4 border-purple-500 shadow-lg"
+                                        />
+                                        
+                                        <div className="flex-1">
+                                            <h2 className="text-3xl font-bold text-white mb-2">
+                                                {userData.name || userData.login}
+                                            </h2>
+                                            <p className="text-purple-300 mb-4">@{userData.login}</p>
+                                            
+                                            {userData.bio && (
+                                                <p className="text-gray-300 mb-4">{userData.bio}</p>
+                                            )}
+                                            
+                                            <div className="flex flex-wrap gap-4 text-gray-300">
+                                                {userData.location && (
+                                                    <div className="flex items-center gap-2">
+                                                        <MapPinIcon />
+                                                        <span>{userData.location}</span>
+                                                    </div>
+                                                )}
+                                                {userData.blog && (
+                                                    <a
+                                                        href={userData.blog.startsWith('http') ? userData.blog : `https://${userData.blog}`}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="flex items-center gap-2 hover:text-purple-400 transition-colors"
+                                                    >
+                                                        <LinkIcon />
+                                                        <span>Website</span>
+                                                    </a>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Stats */}
+                                    <div className="grid grid-cols-3 gap-4 mt-6 pt-6 border-t border-white/20">
+                                        <div className="text-center">
+                                            <div className="flex items-center justify-center gap-2 text-purple-400 mb-1">
+                                                <BookOpenIcon />
+                                            </div>
+                                            <div className="text-2xl font-bold text-white">{userData.public_repos}</div>
+                                            <div className="text-gray-400 text-sm">Repositories</div>
+                                        </div>
+                                        <div className="text-center">
+                                            <div className="flex items-center justify-center gap-2 text-blue-400 mb-1">
+                                                <UsersIcon />
+                                            </div>
+                                            <div className="text-2xl font-bold text-white">{userData.followers}</div>
+                                            <div className="text-gray-400 text-sm">Followers</div>
+                                        </div>
+                                        <div className="text-center">
+                                            <div className="flex items-center justify-center gap-2 text-green-400 mb-1">
+                                                <UsersIcon />
+                                            </div>
+                                            <div className="text-2xl font-bold text-white">{userData.following}</div>
+                                            <div className="text-gray-400 text-sm">Following</div>
+                                        </div>
+                                    </div>
+
+                                    <a
+                                        href={userData.html_url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="block mt-6 w-full py-3 bg-purple-600 hover:bg-purple-700 text-white text-center font-semibold rounded-xl transition-colors"
+                                    >
+                                        View Full Profile on GitHub
+                                    </a>
+                                </div>
+
+                                {/* Repositories */}
+                                {repos.length > 0 && (
+                                    <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-8 shadow-2xl">
+                                        <h3 className="text-2xl font-bold text-white mb-6">Recent Repositories</h3>
+                                        <div className="grid gap-4">
+                                            {repos.map((repo) => (
+                                                <a
+                                                    key={repo.id}
+                                                    href={repo.html_url}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="block p-4 bg-white/5 hover:bg-white/10 rounded-xl border border-white/10 transition-colors"
+                                                >
+                                                    <div className="flex items-start justify-between mb-2">
+                                                        <h4 className="text-lg font-semibold text-white">{repo.name}</h4>
+                                                        <div className="flex gap-3 text-gray-400 text-sm">
+                                                            <div className="flex items-center gap-1">
+                                                                <StarIcon />
+                                                                <span>{repo.stargazers_count}</span>
+                                                            </div>
+                                                            <div className="flex items-center gap-1">
+                                                                <GitForkIcon />
+                                                                <span>{repo.forks_count}</span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    
+                                                    {repo.description && (
+                                                        <p className="text-gray-300 text-sm mb-3">{repo.description}</p>
+                                                    )}
+                                                    
+                                                    <div className="flex gap-3 text-xs">
+                                                        {repo.language && (
+                                                            <span className="px-3 py-1 bg-purple-500/30 text-purple-200 rounded-full">
+                                                                {repo.language}
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                </a>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {/* Empty State */}
+                        {!userData && !loading && (
+                            <div className="text-center py-16">
+                                <div className="text-gray-400 text-lg">
+                                    Enter a GitHub username to get started
+                                </div>
+                                <div className="mt-4 text-gray-500">
+                                    Try searching for: <span className="text-purple-400">torvalds</span>, <span className="text-purple-400">gaearon</span>, or <span className="text-purple-400">tj</span>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        }
+
+        // Render the app
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<GitHubUserFinder />);
+    </script>
+</body>
+</html>
